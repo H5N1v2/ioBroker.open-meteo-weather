@@ -921,7 +921,7 @@
         "help_logo": {
           "newLine": true,
           "type": "staticImage",
-          "src": "img/doc.png",
+          "src": "img/doc2.png",
           "xs": 12,
           "sm": 12,
           "md": 12,
@@ -929,7 +929,7 @@
           "xl": 12,
           "style": {
             "width": "800px",
-            "height": "436px",
+            "height": "533px",
             "marginBottom": "20px",
             "display": "block",
             "marginLeft": "auto",
