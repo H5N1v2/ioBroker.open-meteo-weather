@@ -292,7 +292,7 @@ The adapter uses the **Faiman model** to estimate the module temperature. This m
 After a new adapter update, it is recommended to delete the entire directory tree and let it be recreated.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 3.4.1 (2026-12-20)
 * (H5N1v2) New doc image added, the previous one was incorrect.
 * (H5N1v2) Update dependencies
 
@@ -322,13 +322,6 @@ After a new adapter update, it is recommended to delete the entire directory tre
 ### 3.3.1 (2026-10-10)
 * (H5N1v2) Added `showers` datapoint to 15-minute forecast.
 * (H5N1v2) Update dependencies.
-
-### 3.3.0 (2026-09-20)
-* (H5N1v2) Adding some weather keys, in hourly: showers, in daily: showers_sum, in current: rain, showers, snowfall
-* (H5N1v2) Automatic role migration: When `role_mapping.ts` is updated, existing 
-  ioBroker objects are automatically updated with the new roles on the next adapter start – 
-  no manual deletion of the object tree required.
-* (H5N1v2) Update dependencies
 
 ## Older Changelog
 [OLDER CHANGELOG](CHANGELOG_OLD.md)
