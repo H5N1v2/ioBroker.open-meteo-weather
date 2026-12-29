@@ -73,12 +73,11 @@ class PVService {
     const configValue = this.adapter.config.pv_updateInterval;
     if (configValue === "sunrise") {
       this.adapter.getForeignObject("system.config", (err, obj) => {
-        var _a, _b;
         if (err) {
           this.adapter.log.error(`System Check - Error reading config: ${err.message}`);
           return;
         }
-        if (((_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.latitude) && ((_b = obj == null ? void 0 : obj.common) == null ? void 0 : _b.longitude)) {
+        if (obj?.common?.latitude && obj?.common?.longitude) {
           this.adapter.log.debug(
             `System Check for once before sunrise - Lat: ${obj.common.latitude}, Long: ${obj.common.longitude}`
           );
@@ -1364,7 +1363,6 @@ class PVService {
     }
   }
   async updateLocation(location, base) {
-    var _a, _b;
     const effectiveLocation = { ...location };
     const latMissing = effectiveLocation.pv_latitude === void 0 || effectiveLocation.pv_latitude === null || effectiveLocation.pv_latitude === "";
     const lonMissing = effectiveLocation.pv_longitude === void 0 || effectiveLocation.pv_longitude === null || effectiveLocation.pv_longitude === "";
@@ -1373,8 +1371,8 @@ class PVService {
         `[${location.name}] Debug:longitude and/or latitude not set, loading system configuration`
       );
       const sysConfig = await this.adapter.getForeignObjectAsync("system.config");
-      const sysLat = (_a = sysConfig == null ? void 0 : sysConfig.common) == null ? void 0 : _a.latitude;
-      const sysLon = (_b = sysConfig == null ? void 0 : sysConfig.common) == null ? void 0 : _b.longitude;
+      const sysLat = sysConfig?.common?.latitude;
+      const sysLon = sysConfig?.common?.longitude;
       if (sysLat !== void 0 && sysLat !== null && sysLon !== void 0 && sysLon !== null) {
         effectiveLocation.pv_latitude = sysLat;
         effectiveLocation.pv_longitude = sysLon;

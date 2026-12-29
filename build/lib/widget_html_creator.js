@@ -37,8 +37,7 @@ const WIDGET_I18N = {
 };
 const WIDGET_VERSION = "1.0.1";
 async function generateWeatherHtml(cfg, getState) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
-  const lang = (_a = WIDGET_I18N[cfg.systemLang]) != null ? _a : WIDGET_I18N.en;
+  const lang = WIDGET_I18N[cfg.systemLang] ?? WIDGET_I18N.en;
   async function getVal(relId, unit = "") {
     try {
       const state = await getState(relId);
@@ -58,14 +57,14 @@ async function generateWeatherHtml(cfg, getState) {
     const classAttr = className ? ` class="${className}"` : "";
     return `<img src="${url}" style="width:${size};height:${size};object-fit:contain;"${classAttr}>`;
   }
-  const daysCount = Math.min(Math.max((_b = cfg.daysCount) != null ? _b : 6, 1), 16);
-  const hoursCount = Math.min(Math.max((_c = cfg.hoursCount) != null ? _c : 6, 1), 24);
-  const fSizeTemp = `${(_d = cfg.fSizeTemp) != null ? _d : 38}px`;
-  const fSizeAll = `${(_e = cfg.fSizeAll) != null ? _e : 13}px`;
-  const fSizeDay = `${(_f = cfg.fSizeDay) != null ? _f : 12}px`;
-  const fSizeHour = `${(_g = cfg.fSizeHour) != null ? _g : 12}px`;
-  const fSizeHourSmall = `${Math.max(((_h = cfg.fSizeHour) != null ? _h : 12) - 2, 8)}px`;
-  const fSizeDaySmall = `${Math.max(((_i = cfg.fSizeDay) != null ? _i : 12) - 2, 8)}px`;
+  const daysCount = Math.min(Math.max(cfg.daysCount ?? 6, 1), 16);
+  const hoursCount = Math.min(Math.max(cfg.hoursCount ?? 6, 1), 24);
+  const fSizeTemp = `${cfg.fSizeTemp ?? 38}px`;
+  const fSizeAll = `${cfg.fSizeAll ?? 13}px`;
+  const fSizeDay = `${cfg.fSizeDay ?? 12}px`;
+  const fSizeHour = `${cfg.fSizeHour ?? 12}px`;
+  const fSizeHourSmall = `${Math.max((cfg.fSizeHour ?? 12) - 2, 8)}px`;
+  const fSizeDaySmall = `${Math.max((cfg.fSizeDay ?? 12) - 2, 8)}px`;
   const [
     currentTemp,
     currentHumidity,

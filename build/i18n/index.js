@@ -47,8 +47,7 @@ const translations = {
   uk: import_uk.uk
 };
 function getI18nName(key, lang = "en") {
-  var _a, _b;
-  return ((_a = translations[lang]) == null ? void 0 : _a[key]) || ((_b = translations.en) == null ? void 0 : _b[key]) || key;
+  return translations[lang]?.[key] || translations.en?.[key] || key;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

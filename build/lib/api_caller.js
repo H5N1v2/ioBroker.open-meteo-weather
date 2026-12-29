@@ -33,8 +33,7 @@ __export(api_caller_exports, {
 module.exports = __toCommonJS(api_caller_exports);
 var import_axios = __toESM(require("axios"));
 function buildAxiosErrorMessage(error, context) {
-  var _a, _b;
-  const reason = (_b = (_a = error.response) == null ? void 0 : _a.data) == null ? void 0 : _b.reason;
+  const reason = error.response?.data?.reason;
   const reasonSuffix = reason ? ` \u2013 API reason: "${reason}"` : "";
   if (error.response) {
     const status = error.response.status;
@@ -113,7 +112,7 @@ async function fetchAllWeatherData(config, logger) {
       results.hourly = resW.data;
     }
   } catch (error) {
-    handleApiError(error, "Weather", logger == null ? void 0 : logger.error.bind(logger), true);
+    handleApiError(error, "Weather", logger?.error.bind(logger), true);
   }
   const pollenparam_keys = "pm10,pm2_5,nitrogen_dioxide,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,ragweed_pollen,carbon_monoxide,dust,olive_pollen,ozone";
   const pollenparam_keys_hourly = `&hourly=${pollenparam_keys}`;
@@ -129,7 +128,7 @@ async function fetchAllWeatherData(config, logger) {
       }
       results.air = resA.data;
     } catch (error) {
-      handleApiError(error, "Air Quality", logger == null ? void 0 : logger.warn.bind(logger), false);
+      handleApiError(error, "Air Quality", logger?.warn.bind(logger), false);
     }
   }
   return results;

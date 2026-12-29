@@ -82,11 +82,10 @@ class OpenMeteoWeather extends utils.Adapter {
     return obj;
   }
   getTranslation(key) {
-    var _a, _b;
     if (!import_i18n.translations) {
       return key;
     }
-    return ((_a = import_i18n.translations[this.systemLang]) == null ? void 0 : _a[key]) || ((_b = import_i18n.translations.en) == null ? void 0 : _b[key]) || key;
+    return import_i18n.translations[this.systemLang]?.[key] || import_i18n.translations.en?.[key] || key;
   }
   // Wandelt Gradzahlen in Himmelsrichtungen als Text um
   getWindDirection(deg) {
@@ -406,7 +405,6 @@ class OpenMeteoWeather extends utils.Adapter {
   }
   // Prüft beim Start, ob sich die Rollen-Zuordnung geändert hat, und aktualisiert ggf. alle bestehenden Objekte
   async migrateRolesIfNeeded() {
-    var _a;
     const versionStateId = "info.roleMappingVersion";
     const currentVersion = import_role_mapping.ROLE_MAPPING_VERSION;
     await this.extendObject(versionStateId, {
@@ -459,7 +457,7 @@ class OpenMeteoWeather extends utils.Adapter {
         index = parseInt(slotMatch[1]);
       }
       const newRole = (0, import_role_mapping.getRole)(context, key, index);
-      const currentRole = (_a = obj.common) == null ? void 0 : _a.role;
+      const currentRole = obj.common?.role;
       if (currentRole !== newRole) {
         this.log.debug(`migrateRolesIfNeeded: Updating role for ${objId}: "${currentRole}" \u2192 "${newRole}"`);
         await this.extendObject(objId, { common: { role: newRole } });
@@ -708,7 +706,6 @@ class OpenMeteoWeather extends utils.Adapter {
   }
   // Verarbeitet aktuelle Wetterdaten sowie die tägliche Vorhersage inkl. lokaler Monddaten
   async processWeatherData(data, locationPath, lat, lon) {
-    var _a;
     const t = this.cachedTranslations;
     if (data.current) {
       const isDay = data.current.is_day;
@@ -767,7 +764,7 @@ class OpenMeteoWeather extends utils.Adapter {
       }
     }
     if (data.daily) {
-      for (let i = 0; i < (((_a = data.daily.time) == null ? void 0 : _a.length) || 0); i++) {
+      for (let i = 0; i < (data.daily.time?.length || 0); i++) {
         const dayPath = `${locationPath}.weather.forecast.day${i}`;
         const dayId = `day${i}`;
         const dayName = {
@@ -1264,9 +1261,8 @@ class OpenMeteoWeather extends utils.Adapter {
   }
   // Erstellt einen neuen Datenpunkt mit benutzerdefinierter Rolle und Einheit
   async createCustomState(id, val, type, role, unit) {
-    var _a, _b;
     if (!this.createdObjects.has(id)) {
-      const displayUnit = unit ? (_b = (_a = import_units.unitTranslations[this.systemLang]) == null ? void 0 : _a[unit]) != null ? _b : unit : unit;
+      const displayUnit = unit ? import_units.unitTranslations[this.systemLang]?.[unit] ?? unit : unit;
       const idParts = id.split(".");
       const lastPart = idParts[idParts.length - 1] || id;
       const existingObj = await this.getObjectAsync(id);
@@ -1300,7 +1296,6 @@ class OpenMeteoWeather extends utils.Adapter {
   }
   // Erstellt oder aktualisiert einen Datenpunkt und weist automatisch Einheiten und Rollen zu
   async extendOrCreateState(id, val, role = "value", translationKey) {
-    var _a, _b;
     if (!this.createdObjects.has(id)) {
       let unit = "";
       const unitMap = this.cachedUnitMap || {};
@@ -1310,7 +1305,7 @@ class OpenMeteoWeather extends utils.Adapter {
           break;
         }
       }
-      const displayUnit = unit ? (_b = (_a = import_units.unitTranslations[this.systemLang]) == null ? void 0 : _a[unit]) != null ? _b : unit : unit;
+      const displayUnit = unit ? import_units.unitTranslations[this.systemLang]?.[unit] ?? unit : unit;
       const idParts = id.split(".");
       const lastPart = idParts[idParts.length - 1] || id;
       const key = translationKey || lastPart;
@@ -1348,7 +1343,6 @@ class OpenMeteoWeather extends utils.Adapter {
   }
   // Generiert (oder leert) den Widget-HTML-State für einen Standort
   async updateWidgetHtml(loc, folderName) {
-    var _a, _b, _c, _d, _e, _f;
     const widgetStateId = `${folderName}.weather.htmlWidget`;
     if (loc.create_widget !== true) {
       const existing = await this.getStateAsync(widgetStateId);
@@ -1374,12 +1368,12 @@ class OpenMeteoWeather extends utils.Adapter {
         {
           locationName: loc.name,
           folderName,
-          daysCount: (_a = loc.daysCount) != null ? _a : 6,
-          hoursCount: (_b = loc.hoursCount) != null ? _b : 6,
-          fSizeTemp: (_c = loc.fSizeTemp) != null ? _c : 40,
-          fSizeAll: (_d = loc.fSizeAll) != null ? _d : 15,
-          fSizeDay: (_e = loc.fSizeDay) != null ? _e : 15,
-          fSizeHour: (_f = loc.fSizeHour) != null ? _f : 15,
+          daysCount: loc.daysCount ?? 6,
+          hoursCount: loc.hoursCount ?? 6,
+          fSizeTemp: loc.fSizeTemp ?? 40,
+          fSizeAll: loc.fSizeAll ?? 15,
+          fSizeDay: loc.fSizeDay ?? 15,
+          fSizeHour: loc.fSizeHour ?? 15,
           adapterName: this.name,
           systemLang: this.systemLang
         },

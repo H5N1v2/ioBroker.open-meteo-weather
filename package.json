@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@iobroker/adapter-core": "^3.5.0",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "suncalc": "^2.1.4"
   },
   "devDependencies": {
@@ -41,11 +41,11 @@
     "@iobroker/adapter-dev": "^2.0.0",
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.6",
-    "@iobroker/types": "^8.0.2",
+    "@iobroker/types": "^8.0.4",
     "@tsconfig/node22": "^22.0.8",
     "@types/node": "^22.20.8",
     "@types/suncalc": "^1.9.2",
-    "rimraf": "^6.1.6",
+    "rimraf": "^6.1.7",
     "source-map-support": "^0.5.21",
     "ts-node": "^10.9.2",
     "typescript": "~6.0.3"

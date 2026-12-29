@@ -54,7 +54,6 @@ class ApiCaller {
    * @returns Promise with forecast data
    */
   async fetchForecastData(location, forecastDays_pv) {
-    var _a, _b;
     const hourlyparam_keys = "global_tilted_irradiance,cloud_cover,temperature_2m,wind_speed_10m,sunshine_duration";
     const minutlyparam_keys = "global_tilted_irradiance,cloud_cover,temperature_2m,wind_speed_10m,sunshine_duration";
     const url = `https://api.open-meteo.com/v1/forecast`;
@@ -76,7 +75,7 @@ class ApiCaller {
       return response.data;
     } catch (error) {
       if (import_axios.default.isAxiosError(error)) {
-        const reason = (_b = (_a = error.response) == null ? void 0 : _a.data) == null ? void 0 : _b.reason;
+        const reason = error.response?.data?.reason;
         const reasonSuffix = reason ? ` \u2013 Open-Meteo reason: "${reason}"` : "";
         if (error.response) {
           const status = error.response.status;
