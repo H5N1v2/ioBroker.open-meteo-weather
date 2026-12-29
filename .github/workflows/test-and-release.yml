@@ -43,7 +43,10 @@ jobs:
     strategy:
       matrix:
         node-version: [22.x, 24.x, 26.x]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macos-latest is removed for now: GitHub's macOS runners are heavily overloaded and the
+        # test runs were cancelled. ubuntu-24.04-arm keeps an ARM architecture in the matrix.
+        # Re-add "macos-latest" here once the macOS runners are reliable again.
+        os: [ubuntu-latest, windows-latest, ubuntu-24.04-arm]
 
     steps:
       - uses: ioBroker/testing-action-adapter@v1

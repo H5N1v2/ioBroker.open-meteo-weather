@@ -9,7 +9,7 @@
 
 [![NPM](https://nodei.co/npm/iobroker.open-meteo-weather.svg?data=d)](https://www.npmjs.com/package/iobroker.open-meteo-weather)
 
-![Test and Release](https://github.com/H5N1v2/iobroker.open-meteo-weather/workflows/Test%20and%20Release/badge.svg) 
+![Test and Release](https://github.com/H5N1v2/ioBroker.open-meteo-weather/workflows/Test%20and%20Release/badge.svg) 
 ![node-lts](https://img.shields.io/node/v-lts/iobroker.open-meteo-weather?style=flat-square)
 
 ## Important information:
