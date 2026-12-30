@@ -29,7 +29,7 @@
     "node": ">= 22"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.5.0",
+    "@iobroker/adapter-core": "^3.6.0",
     "axios": "^1.23.0",
     "suncalc": "^2.1.4"
   },
