@@ -1,4 +1,8 @@
 ## CHANGELOG OLD
+## 3.3.1 (2026-10-10)
+* (H5N1v2) Added `showers` datapoint to 15-minute forecast.
+* (H5N1v2) Update dependencies.
+
 ## 3.3.0 (2026-09-20)
 * (H5N1v2) Adding some weather keys, in hourly: showers, in daily: showers_sum, in current: rain, showers, snowfall
 * (H5N1v2) Automatic role migration: When `role_mapping.ts` is updated, existing 

@@ -292,7 +292,7 @@ The adapter uses the **Faiman model** to estimate the module temperature. This m
 After a new adapter update, it is recommended to delete the entire directory tree and let it be recreated.
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 3.4.2 (2026-12-30)
 * (H5N1v2) fix: Weather daily forecast `dayX.time` and `name_day` (and thus the HTML widget) now preserve the Open-Meteo calendar date independent of the server timezone (`2026-12-29` no longer shifts to the previous day on servers in negative UTC timezones).
 * (H5N1v2) fix: PV forecast now converts Open-Meteo local times using the timezone returned by the API (including `timezone=auto`). Daily day assignment, hourly/15-minute display times and Unix timestamps are correct regardless of the server timezone and across DST transitions.
 * (H5N1v2) testing: Added unit tests (`src/lib/timezone.test.ts`) for timezone-independent date parsing and DST-aware local-time conversion.
@@ -323,10 +323,6 @@ After a new adapter update, it is recommended to delete the entire directory tre
 
 ### 3.3.2 (2026-10-25)
 * (H5N1v2) Bug fixed: "Error Timeout (-xxxxx) is smaller than 0" occurring during the transition to or from daylight saving time.
-* (H5N1v2) Update dependencies.
-
-### 3.3.1 (2026-10-10)
-* (H5N1v2) Added `showers` datapoint to 15-minute forecast.
 * (H5N1v2) Update dependencies.
 
 ## Older Changelog
