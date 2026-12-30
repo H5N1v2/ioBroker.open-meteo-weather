@@ -32,6 +32,7 @@ __export(pv_service_exports, {
 });
 module.exports = __toCommonJS(pv_service_exports);
 var import_pv_api = require("./pv-api");
+var import_timezone = require("./timezone");
 var SunCalc = __toESM(require("suncalc"));
 class PVService {
   adapter;
@@ -1392,6 +1393,7 @@ class PVService {
         this.adapter.log.error(`[${location.name}] The API returned no data..`);
         return false;
       }
+      const tz = typeof data.timezone === "string" && data.timezone ? data.timezone : "UTC";
       let kwpRaw = location.kwp;
       if (typeof kwpRaw === "string") {
         kwpRaw = kwpRaw.replace(",", ".");
@@ -1409,18 +1411,17 @@ class PVService {
           dailySums[dateKey] += rawIrradiance * kwpFactor;
         }
       }
-      const todayObj = /* @__PURE__ */ new Date();
-      todayObj.setHours(12, 0, 0, 0);
+      const now = /* @__PURE__ */ new Date();
       const sysLang = this.adapter.language || "de";
+      const forecastDateKeys = (0, import_timezone.getForecastDateKeys)(now, tz, this.adapter.config.forecastDays_pv);
       for (let day = 0; day < this.adapter.config.forecastDays_pv; day++) {
-        const targetDate = new Date(todayObj);
-        targetDate.setDate(todayObj.getDate() + day);
-        const dateKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
+        const dateKey = forecastDateKeys[day];
         const totalWh = Math.round(dailySums[dateKey] || 0);
-        const formattedDisplayDate = targetDate.toLocaleDateString(sysLang, {
+        const formattedDisplayDate = (0, import_timezone.parseCalendarDate)(dateKey).toLocaleDateString(sysLang, {
           day: "2-digit",
           month: "2-digit",
-          year: "numeric"
+          year: "numeric",
+          timeZone: "UTC"
         });
         await this.adapter.setState(`${base}.daily-forecast.day${day}.Date`, {
           val: formattedDisplayDate,
@@ -1431,22 +1432,29 @@ class PVService {
           ack: true
         });
       }
-      const now = /* @__PURE__ */ new Date();
       let startSearchTime;
       if (this.adapter.config.hourlyUpdate === 1) {
-        startSearchTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+        startSearchTime = (0, import_timezone.zonedTimeToUtcMs)(`${(0, import_timezone.getForecastDateKeys)(now, tz, 1)[0]}T00:00`, tz);
       } else {
-        startSearchTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()).getTime();
+        const p = (0, import_timezone.getZonedDateTimeParts)(now, tz);
+        const wallClock = `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}T${String(p.hour).padStart(2, "0")}:00`;
+        startSearchTime = (0, import_timezone.zonedTimeToUtcMs)(wallClock, tz);
       }
-      let currentHourIndex = data.hourly.time.findIndex((t) => new Date(t).getTime() >= startSearchTime);
+      let currentHourIndex = data.hourly.time.findIndex(
+        (t) => (0, import_timezone.zonedTimeToUtcMs)(t, tz) >= startSearchTime
+      );
       if (currentHourIndex === -1) {
         currentHourIndex = 0;
       }
       for (let hour = 0; hour < this.adapter.config.pv_forecastHours; hour++) {
         const idx = currentHourIndex + hour;
         if (idx < data.hourly.time.length) {
-          const apiDate = new Date(data.hourly.time[idx]);
-          const formattedTime = apiDate.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+          const apiDate = new Date((0, import_timezone.zonedTimeToUtcMs)(data.hourly.time[idx], tz));
+          const formattedTime = apiDate.toLocaleTimeString("de-DE", {
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: tz
+          });
           const unixTimestamp = apiDate.getTime();
           const powerW = Math.round(data.hourly.global_tilted_irradiance[idx] * kwpFactor);
           const sunshineMinutes = Math.round((data.hourly.sunshine_duration[idx] || 0) / 60);
@@ -1505,11 +1513,12 @@ class PVService {
         let unixTimestamp = 0;
         for (let i = 0; i < 96; i++) {
           if (minData.time[i]) {
-            const apiDate = new Date(minData.time[i]);
+            const apiDate = new Date((0, import_timezone.zonedTimeToUtcMs)(minData.time[i], tz));
             unixTimestamp = apiDate.getTime();
             const formattedTime = apiDate.toLocaleTimeString("de-DE", {
               hour: "2-digit",
-              minute: "2-digit"
+              minute: "2-digit",
+              timeZone: tz
             });
             const path = `${base}.15-min-forecast.${i}`;
             await this.adapter.setState(`${path}.time`, { val: formattedTime, ack: true });
@@ -1573,7 +1582,7 @@ class PVService {
         const chartData = [];
         for (let i = 0; i < 96; i++) {
           if (minData.time[i]) {
-            const apiDate = new Date(minData.time[i]);
+            const apiDate = new Date((0, import_timezone.zonedTimeToUtcMs)(minData.time[i], tz));
             const unixTimestamp = apiDate.getTime();
             const irradianceValue = minData.global_tilted_irradiance ? Math.round(minData.global_tilted_irradiance[i] * kwpFactor) : 0;
             chartData.push({
@@ -1594,7 +1603,7 @@ class PVService {
         const forecastHours = this.adapter.config.pv_forecastHours || 24;
         for (let i = 0; i < forecastHours; i++) {
           if (hourlyData.time[i]) {
-            const apiDate = new Date(hourlyData.time[i]);
+            const apiDate = new Date((0, import_timezone.zonedTimeToUtcMs)(hourlyData.time[i], tz));
             const unixTimestamp = apiDate.getTime();
             const irradianceValue = hourlyData.global_tilted_irradiance ? Math.round(hourlyData.global_tilted_irradiance[i] * kwpFactor) : 0;
             chartData.push({

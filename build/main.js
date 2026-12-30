@@ -29,6 +29,7 @@ var import_pv_service = require("./lib/pv-service");
 var import_units = require("./lib/units");
 var import_role_mapping = require("./lib/role_mapping");
 var import_widget_html_creator = require("./lib/widget_html_creator");
+var import_timezone = require("./lib/timezone");
 var SunCalc = __toESM(require("suncalc"));
 class OpenMeteoWeather extends utils.Adapter {
   updateInterval = void 0;
@@ -786,6 +787,7 @@ class OpenMeteoWeather extends utils.Adapter {
           native: {}
         });
         const forecastDate = new Date(data.daily.time[i]);
+        const calendarDate = (0, import_timezone.parseCalendarDate)(data.daily.time[i]);
         const moonTimes = SunCalc.getMoonTimes(forecastDate, lat, lon);
         const moonIllumination = SunCalc.getMoonIllumination(forecastDate);
         const mRise = moonTimes.rise ? moonTimes.rise.toLocaleTimeString(this.systemLang, {
@@ -842,15 +844,19 @@ class OpenMeteoWeather extends utils.Adapter {
           hour12: this.systemLang === "en"
         }) : "--:--";
         await this.createCustomState(`${dayPath}.solar_noon`, solarNoon, "string", "value", "");
-        const nameDay = forecastDate.toLocaleDateString(this.systemLang, { weekday: "long" });
+        const nameDay = calendarDate.toLocaleDateString(this.systemLang, {
+          weekday: "long",
+          timeZone: "UTC"
+        });
         await this.createCustomState(`${dayPath}.name_day`, nameDay, "string", "text", "");
         for (const key in data.daily) {
           let val = data.daily[key][i];
           if (key === "time" && typeof val === "string") {
-            val = new Date(val).toLocaleDateString(this.systemLang, {
+            val = calendarDate.toLocaleDateString(this.systemLang, {
               day: "2-digit",
               month: "2-digit",
-              year: "numeric"
+              year: "numeric",
+              timeZone: "UTC"
             });
           }
           if (key === "sunshine_duration" && typeof val === "number") {

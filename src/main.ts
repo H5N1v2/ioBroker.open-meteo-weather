@@ -6,6 +6,7 @@ import { PVService } from './lib/pv-service';
 import { unitMapMetric, unitMapImperial, unitTranslations } from './lib/units';
 import { getRole, ROLE_MAPPING_VERSION, MANAGED_ROLE_KEYS } from './lib/role_mapping';
 import { generateWeatherHtml } from './lib/widget_html_creator';
+import { parseCalendarDate } from './lib/timezone';
 import * as SunCalc from 'suncalc';
 
 class OpenMeteoWeather extends utils.Adapter {
@@ -906,6 +907,8 @@ class OpenMeteoWeather extends utils.Adapter {
 
 				// Berechnung der Monddaten für diesen Tag (lokal via SunCalc)
 				const forecastDate = new Date(data.daily.time[i]);
+				// Kalenderdatum zeitzonenunabhängig (für Wochentag und time-State)
+				const calendarDate = parseCalendarDate(data.daily.time[i]);
 				const moonTimes = SunCalc.getMoonTimes(forecastDate, lat, lon);
 				const moonIllumination = SunCalc.getMoonIllumination(forecastDate);
 
@@ -979,17 +982,21 @@ class OpenMeteoWeather extends utils.Adapter {
 
 				await this.createCustomState(`${dayPath}.solar_noon`, solarNoon, 'string', 'value', '');
 
-				// Name des Tages: Wochentag
-				const nameDay = forecastDate.toLocaleDateString(this.systemLang, { weekday: 'long' });
+				// Name des Tages: Wochentag (zeitzonenunabhängig über das Kalenderdatum)
+				const nameDay = calendarDate.toLocaleDateString(this.systemLang, {
+					weekday: 'long',
+					timeZone: 'UTC',
+				});
 				await this.createCustomState(`${dayPath}.name_day`, nameDay, 'string', 'text', '');
 
 				for (const key in data.daily) {
 					let val = data.daily[key][i];
 					if (key === 'time' && typeof val === 'string') {
-						val = new Date(val).toLocaleDateString(this.systemLang, {
+						val = calendarDate.toLocaleDateString(this.systemLang, {
 							day: '2-digit',
 							month: '2-digit',
 							year: 'numeric',
+							timeZone: 'UTC',
 						});
 					}
 					if (key === 'sunshine_duration' && typeof val === 'number') {

@@ -293,6 +293,9 @@ After a new adapter update, it is recommended to delete the entire directory tre
 
 ## Changelog
 ### **WORK IN PROGRESS**
+* (H5N1v2) fix: Weather daily forecast `dayX.time` and `name_day` (and thus the HTML widget) now preserve the Open-Meteo calendar date independent of the server timezone (`2026-12-29` no longer shifts to the previous day on servers in negative UTC timezones).
+* (H5N1v2) fix: PV forecast now converts Open-Meteo local times using the timezone returned by the API (including `timezone=auto`). Daily day assignment, hourly/15-minute display times and Unix timestamps are correct regardless of the server timezone and across DST transitions.
+* (H5N1v2) testing: Added unit tests (`src/lib/timezone.test.ts`) for timezone-independent date parsing and DST-aware local-time conversion.
 * (H5N1v2) Update dependencies
 
 ### 3.4.1 (2026-12-20)
