@@ -340,4 +340,4 @@ The static weather and wind direction icons included in this adapter are subject
 ## License
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
-Copyright (c) 2026 H5N1v2 <h5n1@iknox.de>
+Copyright (c) 2026-2027 H5N1v2 <h5n1@iknox.de>
