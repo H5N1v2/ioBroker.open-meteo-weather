@@ -126,3 +126,71 @@ export const unitTranslations: Record<string, Record<string, string>> = {
 		'grains/m3': 'granos/m3',
 	},
 };
+
+/**
+ * Conversions applied to Open-Meteo values in imperial mode.
+ *
+ * With `temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`
+ * the Open-Meteo forecast API already returns temperatures in °F, wind speeds in
+ * mph, precipitation amounts (including snowfall) in inch and heights/visibility
+ * in ft. Two variables do not match the imperial labels of this adapter:
+ * - `pressure_msl` / `pressure_msl_mean` are always returned in hPa, but are labelled `inHg`.
+ * - `snow_depth` is returned in ft, but is labelled `inch`.
+ */
+const HPA_TO_INHG = 0.0295299830714;
+const FEET_TO_INCHES = 12;
+
+/** Variables that are delivered in hPa and displayed in inHg in imperial mode. */
+const IMPERIAL_PRESSURE_KEYS = ['pressure_msl', 'pressure_msl_mean'];
+
+function convertValue(value: unknown, factor: number, decimals: number): unknown {
+	if (typeof value !== 'number' || !Number.isFinite(value)) {
+		return value;
+	}
+	return parseFloat((value * factor).toFixed(decimals));
+}
+
+function convertSeries(container: unknown, key: string, factor: number, decimals: number): void {
+	if (!container || typeof container !== 'object') {
+		return;
+	}
+	const series = container as Record<string, unknown>;
+	const values = series[key];
+	if (Array.isArray(values)) {
+		series[key] = values.map(value => convertValue(value, factor, decimals));
+	} else if (key in series) {
+		series[key] = convertValue(values, factor, decimals);
+	}
+}
+
+/**
+ * Converts the pressure values (hPa → inHg) and the snow depth (ft → inch) of an
+ * Open-Meteo forecast response in place so that they match the imperial units.
+ * Only call this in imperial mode; null and non-numeric values stay unchanged.
+ *
+ * @param data - Forecast response (`current`, `hourly`, `daily`, `minutely_15`)
+ */
+export function convertToImperialUnits(data: unknown): void {
+	if (!data || typeof data !== 'object') {
+		return;
+	}
+	const response = data as Record<string, unknown>;
+	for (const section of ['current', 'hourly', 'daily', 'minutely_15']) {
+		for (const key of IMPERIAL_PRESSURE_KEYS) {
+			convertSeries(response[section], key, HPA_TO_INHG, 2);
+		}
+	}
+	convertSeries(response.hourly, 'snow_depth', FEET_TO_INCHES, 2);
+}
+
+/**
+ * Offset between the freezing level and the snowfall line (about 300 m),
+ * expressed in the unit in which the API returns heights: meters in metric
+ * mode, feet in imperial mode.
+ *
+ * @param isImperial - Whether imperial units are configured
+ * @returns 300 (m) or 984.25 (ft)
+ */
+export function getSnowfallLineOffset(isImperial: boolean): number {
+	return isImperial ? 984.25 : 300;
+}

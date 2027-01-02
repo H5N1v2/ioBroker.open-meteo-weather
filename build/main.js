@@ -672,6 +672,9 @@ class OpenMeteoWeather extends utils.Adapter {
           },
           this.log
         );
+        if (this.cachedIsImperial && data.weather) {
+          (0, import_units.convertToImperialUnits)(data.weather);
+        }
         if (data.weather) {
           this.log.debug(`updateData: Processing weather for ${folderName}`);
           await this.processWeatherData(data.weather, folderName, latitude, longitude);
@@ -1128,7 +1131,7 @@ class OpenMeteoWeather extends utils.Adapter {
                 finalValue = val;
               } else {
                 const freezingLevel = data.hourly.freezing_level_height ? data.hourly.freezing_level_height[i] : 0;
-                finalValue = Math.max(0, freezingLevel - 300);
+                finalValue = Math.max(0, freezingLevel - (0, import_units.getSnowfallLineOffset)(this.cachedIsImperial));
               }
               await this.createCustomState(
                 `${hourPath}.snowfall_height`,

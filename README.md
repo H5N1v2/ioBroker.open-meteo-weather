@@ -293,6 +293,8 @@ After a new adapter update, it is recommended to delete the entire directory tre
 
 ## Changelog
 ### **WORK IN PROGRESS**
+* (HombachC) fix: In imperial mode, air pressure (`pressure_msl`, `pressure_msl_mean`) is now converted from hPa to inHg and snow depth (`snow_depth`) from ft to inch, so the values match their units. All other imperial values are already returned by Open-Meteo in the displayed units.
+* (HombachC) fix: The fallback of the hourly snowfall line (`snowfall_height`, freezing level minus 300 m) now subtracts the equivalent of 300 m in feet in imperial mode instead of 300 ft.
 * (HombachC) fix: The hourly snowfall line (`snowfall_height`) now keeps its unit (`m` or `ft`). Previously it was written a second time without a unit right after it had been created with one, which could remove the unit from the state.
 * (HombachC) testing: Run the unit tests in CI on all supported Node.js versions and operating systems
 

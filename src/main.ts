@@ -3,7 +3,13 @@ import { weatherTranslations } from './lib/words';
 import { translations } from './i18n';
 import { fetchAllWeatherData } from './lib/api_caller';
 import { PVService } from './lib/pv-service';
-import { unitMapMetric, unitMapImperial, unitTranslations } from './lib/units';
+import {
+	unitMapMetric,
+	unitMapImperial,
+	unitTranslations,
+	convertToImperialUnits,
+	getSnowfallLineOffset,
+} from './lib/units';
 import { getRole, ROLE_MAPPING_VERSION, MANAGED_ROLE_KEYS } from './lib/role_mapping';
 import { generateWeatherHtml } from './lib/widget_html_creator';
 import { parseCalendarDate } from './lib/timezone';
@@ -760,6 +766,11 @@ class OpenMeteoWeather extends utils.Adapter {
 					this.log,
 				);
 
+				if (this.cachedIsImperial && data.weather) {
+					// Align pressure (hPa) and snow depth (ft) with the imperial labels (inHg, inch)
+					convertToImperialUnits(data.weather);
+				}
+
 				if (data.weather) {
 					this.log.debug(`updateData: Processing weather for ${folderName}`);
 					await this.processWeatherData(data.weather, folderName, latitude, longitude);
@@ -1305,7 +1316,7 @@ class OpenMeteoWeather extends utils.Adapter {
 									? data.hourly.freezing_level_height[i]
 									: 0;
 
-								finalValue = Math.max(0, freezingLevel - 300);
+								finalValue = Math.max(0, freezingLevel - getSnowfallLineOffset(this.cachedIsImperial));
 							}
 
 							await this.createCustomState(
