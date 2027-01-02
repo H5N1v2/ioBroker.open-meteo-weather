@@ -292,6 +292,9 @@ The adapter uses the **Faiman model** to estimate the module temperature. This m
 After a new adapter update, it is recommended to delete the entire directory tree and let it be recreated.
 
 ## Changelog
+### **WORK IN PROGRESS**
+* (HombachC) testing: Run the unit tests in CI on all supported Node.js versions and operating systems
+
 ### 3.4.2 (2026-12-30)
 * (H5N1v2) fix: Weather daily forecast `dayX.time` and `name_day` (and thus the HTML widget) now preserve the Open-Meteo calendar date independent of the server timezone (`2026-12-29` no longer shifts to the previous day on servers in negative UTC timezones).
 * (H5N1v2) fix: PV forecast now converts Open-Meteo local times using the timezone returned by the API (including `timezone=auto`). Daily day assignment, hourly/15-minute display times and Unix timestamps are correct regardless of the server timezone and across DST transitions.
