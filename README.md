@@ -292,6 +292,9 @@ The adapter uses the **Faiman model** to estimate the module temperature. This m
 After a new adapter update, it is recommended to delete the entire directory tree and let it be recreated.
 
 ## Changelog
+### **WORK IN PROGRESS**
+* (HombachC) fix: The hourly snowfall line (`snowfall_height`) now keeps its unit (`m` or `ft`). Previously it was written a second time without a unit right after it had been created with one, which could remove the unit from the state.
+
 ### 3.4.2 (2026-12-30)
 * (H5N1v2) fix: Weather daily forecast `dayX.time` and `name_day` (and thus the HTML widget) now preserve the Open-Meteo calendar date independent of the server timezone (`2026-12-29` no longer shifts to the previous day on servers in negative UTC timezones).
 * (H5N1v2) fix: PV forecast now converts Open-Meteo local times using the timezone returned by the API (including `timezone=auto`). Daily day assignment, hourly/15-minute display times and Unix timestamps are correct regardless of the server timezone and across DST transitions.
