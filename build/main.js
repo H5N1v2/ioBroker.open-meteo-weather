@@ -1133,7 +1133,13 @@ class OpenMeteoWeather extends utils.Adapter {
                 const freezingLevel = data.hourly.freezing_level_height ? data.hourly.freezing_level_height[i] : 0;
                 finalValue = Math.max(0, freezingLevel - (0, import_units.getSnowfallLineOffset)(this.cachedIsImperial));
               }
-              await this.createCustomState(`${hourPath}.snowfall_height`, finalValue, "number", role, "");
+              await this.createCustomState(
+                `${hourPath}.snowfall_height`,
+                finalValue,
+                "number",
+                role,
+                this.cachedUnitMap?.snowfall_height ?? ""
+              );
             }
             if (key === "weather_code") {
               await this.createCustomState(
