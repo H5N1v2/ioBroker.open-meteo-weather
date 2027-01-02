@@ -1308,7 +1308,13 @@ class OpenMeteoWeather extends utils.Adapter {
 								finalValue = Math.max(0, freezingLevel - 300);
 							}
 
-							await this.createCustomState(`${hourPath}.snowfall_height`, finalValue, 'number', role, '');
+							await this.createCustomState(
+								`${hourPath}.snowfall_height`,
+								finalValue,
+								'number',
+								role,
+								this.cachedUnitMap?.snowfall_height ?? '',
+							);
 						}
 
 						if (key === 'weather_code') {
