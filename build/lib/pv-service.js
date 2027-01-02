@@ -31,15 +31,61 @@ __export(pv_service_exports, {
   PVService: () => PVService
 });
 module.exports = __toCommonJS(pv_service_exports);
+var import_forecast = require("@iobroker/adapter-core/forecast");
 var import_pv_api = require("./pv-api");
+var import_pv_forecast = require("./pv-forecast");
 var import_timezone = require("./timezone");
 var SunCalc = __toESM(require("suncalc"));
+const SUMMARY = "summary";
+const SUMMARY_BASE = `pv-forecast.${SUMMARY}`;
+const POWER_STATE = "forecast.power";
+const SUMMARY_NAME = {
+  en: "Sum of all locations",
+  de: "Summe aller Standorte",
+  ru: "\u0421\u0443\u043C\u043C\u0430 \u0432\u0441\u0435\u0445 \u043C\u0435\u0441\u0442\u043E\u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0439",
+  pt: "Soma de todos os locais",
+  nl: "Som van alle locaties",
+  fr: "Somme de tous les emplacements",
+  it: "Somma di tutte le posizioni",
+  es: "Suma de todas las ubicaciones",
+  pl: "Suma wszystkich lokalizacji",
+  uk: "\u0421\u0443\u043C\u0430 \u0432\u0441\u0456\u0445 \u043C\u0456\u0441\u0446\u044C",
+  "zh-cn": "\u6240\u6709\u4F4D\u7F6E\u7684\u603B\u548C"
+};
+const FORECAST_NAME = {
+  en: "Forecast",
+  de: "Vorhersage",
+  ru: "\u041F\u0440\u043E\u0433\u043D\u043E\u0437",
+  pt: "Previs\xE3o",
+  nl: "Voorspelling",
+  fr: "Pr\xE9vision",
+  it: "Previsione",
+  es: "Pron\xF3stico",
+  pl: "Prognoza",
+  uk: "\u041F\u0440\u043E\u0433\u043D\u043E\u0437",
+  "zh-cn": "\u9884\u62A5"
+};
+const POWER_NAME = {
+  en: "Expected PV power",
+  de: "Erwartete PV-Leistung",
+  ru: "\u041E\u0436\u0438\u0434\u0430\u0435\u043C\u0430\u044F \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u044C PV",
+  pt: "Pot\xEAncia PV esperada",
+  nl: "Verwacht PV-vermogen",
+  fr: "Puissance PV attendue",
+  it: "Potenza PV prevista",
+  es: "Potencia PV esperada",
+  pl: "Oczekiwana moc PV",
+  uk: "\u041E\u0447\u0456\u043A\u0443\u0432\u0430\u043D\u0430 \u043F\u043E\u0442\u0443\u0436\u043D\u0456\u0441\u0442\u044C PV",
+  "zh-cn": "\u9884\u8BA1\u5149\u4F0F\u529F\u7387"
+};
 class PVService {
   adapter;
   apiCaller;
   updateInterval = null;
   astroTimeout = null;
   retryTimeout = null;
+  /** Forecast states whose last write failed, so a permanent error is not a warning in every update */
+  failedForecasts = /* @__PURE__ */ new Set();
   /**
    * Creates a new PV service instance.
    *
@@ -263,6 +309,13 @@ class PVService {
       )) {
         continue;
       }
+      if (locName === SUMMARY && !configuredNames.has(SUMMARY)) {
+        if (parts.length > 2 && parts[2] !== "forecast") {
+          await this.adapter.delObjectAsync(localId);
+          this.adapter.log.debug(`Cleanup: Deleted object of removed PV location: ${localId}`);
+        }
+        continue;
+      }
       if (!configuredNames.has(locName)) {
         if (parts.length === 2) {
           await this.adapter.delObjectAsync(localId, { recursive: true });
@@ -351,14 +404,21 @@ class PVService {
       role: "info",
       native: {}
     });
+    await this.prepareSummary();
     for (const location of this.adapter.config.pv_locations) {
       const locationName = `${this.sanitizeLocationName(location.name)}`;
       const base = `pv-forecast.${locationName}`;
+      if (Number.isNaN((0, import_pv_forecast.parsePeakPower)(location.kwp))) {
+        this.adapter.log.warn(
+          `PV-Forecast: The peak power (kWp) of the location "${location.name}" is invalid. Correct it in the settings, until then ${base}.${POWER_STATE} and the sum are not updated.`
+        );
+      }
       await this.createOrFixObject(base, {
         type: "device",
         common: { name: location.name },
         native: {}
       });
+      await this.createForecastChannel(base);
       await this.createOrFixObject(`${base}.hourly-forecast`, {
         type: "channel",
         common: {
@@ -1275,11 +1335,12 @@ class PVService {
   }
   async updateAllLocations() {
     let anySuccess = false;
+    const forecasts = [];
     for (const location of this.adapter.config.pv_locations) {
       try {
         const locationName = this.sanitizeLocationName(location.name);
         const base = `pv-forecast.${locationName}`;
-        const locationSuccess = await this.updateLocation(location, base);
+        const locationSuccess = await this.updateLocation(location, base, forecasts);
         if (locationSuccess) {
           anySuccess = true;
         }
@@ -1288,10 +1349,88 @@ class PVService {
       }
     }
     await this.updateSumLocations();
+    await this.updateSumForecast(forecasts);
     if (anySuccess) {
       await this.adapter.setState("info.lastUpdate_PV_Forecast", { val: (/* @__PURE__ */ new Date()).getTime(), ack: true });
     }
     return anySuccess;
+  }
+  isSummaryNameUsed() {
+    return this.adapter.config.pv_locations.some((l) => this.sanitizeLocationName(l.name) === SUMMARY);
+  }
+  /**
+   * Creates the folder of the sum. If the locations were changed since the last start, the stored sum does
+   * not match them any more. It is removed then, because it would stay valid if the next update fails.
+   */
+  async prepareSummary() {
+    const isLocation = this.isSummaryNameUsed();
+    const locations = JSON.stringify(this.adapter.config.pv_locations);
+    const folder = await this.adapter.getObjectAsync(SUMMARY_BASE);
+    if (folder?.native?.locations !== locations) {
+      const id = `${SUMMARY_BASE}.${POWER_STATE}`;
+      if (await this.adapter.getObjectAsync(id)) {
+        await this.adapter.setStateAsync(id, null, true);
+      }
+      await this.adapter.extendObjectAsync(SUMMARY_BASE, {
+        type: "device",
+        common: { name: isLocation ? SUMMARY : SUMMARY_NAME },
+        native: { locations }
+      });
+    }
+    await this.createForecastChannel(SUMMARY_BASE);
+    if (isLocation) {
+      this.adapter.log.warn(
+        `PV-Forecast: A location is named "${SUMMARY}". Rename it to get the sum of all locations in ${SUMMARY_BASE}.${POWER_STATE}.`
+      );
+    }
+  }
+  async createForecastChannel(base) {
+    await this.createOrFixObject(`${base}.forecast`, {
+      type: "channel",
+      common: { name: FORECAST_NAME },
+      native: {}
+    });
+  }
+  /**
+   * Writes a power forecast in the common format of adapter-core. An error is only logged, so it cannot
+   * prevent the update of the other states.
+   *
+   * @param base ID of the location or the sum
+   * @param forecast Forecast to write
+   */
+  async writePowerForecast(base, forecast) {
+    const { issuedAt, points } = forecast;
+    const id = `${base}.${POWER_STATE}`;
+    if (!points.length) {
+      this.adapter.log.debug(`PV-Forecast: No usable 15-minute values for ${id}, keeping the previous forecast.`);
+      return;
+    }
+    try {
+      const expiresAt = (0, import_pv_forecast.getForecastExpiry)(issuedAt, this.adapter.config.pv_updateInterval);
+      await (0, import_forecast.setForecast)(this.adapter, id, { issuedAt, expiresAt, unit: "W", points }, { name: POWER_NAME });
+      this.failedForecasts.delete(id);
+    } catch (error) {
+      const level = this.failedForecasts.has(id) ? "debug" : "warn";
+      this.failedForecasts.add(id);
+      this.adapter.log[level](
+        `PV-Forecast: Cannot store ${id}: ${error.message}. The previous forecast is kept, the next update tries again.`
+      );
+    }
+  }
+  /**
+   * Writes the sum of all locations. If a location is missing in this update, the previous sum is kept
+   * until it expires, because a sum without this location would be too low.
+   *
+   * @param forecasts Forecasts of the locations that were fetched in this update
+   */
+  async updateSumForecast(forecasts) {
+    if (this.isSummaryNameUsed() || forecasts.length !== this.adapter.config.pv_locations.length) {
+      return;
+    }
+    await this.writePowerForecast(SUMMARY_BASE, {
+      issuedAt: Math.min(...forecasts.map((f) => f.issuedAt)),
+      points: (0, import_pv_forecast.sumPowerPoints)(forecasts.map((f) => f.points))
+    });
   }
   async updateSumLocations() {
     if (this.adapter.config.locationsTotal && this.adapter.config.pv_locations.length >= 1) {
@@ -1363,7 +1502,7 @@ class PVService {
       }
     }
   }
-  async updateLocation(location, base) {
+  async updateLocation(location, base, forecasts) {
     const effectiveLocation = { ...location };
     const latMissing = effectiveLocation.pv_latitude === void 0 || effectiveLocation.pv_latitude === null || effectiveLocation.pv_latitude === "";
     const lonMissing = effectiveLocation.pv_longitude === void 0 || effectiveLocation.pv_longitude === null || effectiveLocation.pv_longitude === "";
@@ -1399,6 +1538,12 @@ class PVService {
         kwpRaw = kwpRaw.replace(",", ".");
       }
       const kwpFactor = parseFloat(kwpRaw) || 0;
+      const forecast = {
+        issuedAt: Date.now(),
+        points: (0, import_pv_forecast.buildPowerPoints)(data.minutely_15, data.utc_offset_seconds, (0, import_pv_forecast.parsePeakPower)(location.kwp))
+      };
+      forecasts.push(forecast);
+      await this.writePowerForecast(base, forecast);
       const dailySums = {};
       for (let i = 0; i < data.hourly.time.length; i++) {
         const timeStr = data.hourly.time[i];

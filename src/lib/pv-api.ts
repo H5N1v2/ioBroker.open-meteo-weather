@@ -18,6 +18,14 @@ export interface OpenMeteoHourlyData {
 	sunshine_duration: number[];
 }
 
+/** 15-minute data structure from Open-Meteo API */
+export interface OpenMeteoMinutelyData {
+	/** Array of ISO timestamps, each one is the end of its 15 minutes */
+	time: string[];
+	/** Array of irradiance values in W/m², mean of the preceding 15 minutes */
+	global_tilted_irradiance: number[];
+}
+
 /** Response structure from Open-Meteo API */
 export interface OpenMeteoResponse {
 	/** Latitude of location */
@@ -26,6 +34,10 @@ export interface OpenMeteoResponse {
 	longitude: number;
 	/** Timezone identifier */
 	timezone: string;
+	/** UTC offset of all times in the response */
+	utc_offset_seconds?: number;
+	/** 15-minute forecast data */
+	minutely_15?: OpenMeteoMinutelyData;
 	/** Hourly forecast data */
 	hourly: OpenMeteoHourlyData;
 }

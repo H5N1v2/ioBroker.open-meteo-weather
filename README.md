@@ -202,6 +202,44 @@ Optionally selectable if needed, otherwise the DP are included in the weather.
 | `15-min-json_chart` | - | JSON 15-min |
 | `hourly-json_chart` | - | JSON hourly |
 
+### PV power forecast in the common ioBroker format
+| Data Point | Unit | Description |
+|:---|:---|:---|
+| `<location_folder>.forecast.power` | W | Expected PV power of the location |
+| `summary.forecast.power` | W | Expected PV power of all locations together, also with a single location |
+
+These states (role `json.forecast`) are always written and need no setting. They use the [common forecast format of adapter-core](https://github.com/ioBroker/adapter-core#forecasts), so scripts, charts and other adapters can read them without knowing this adapter:
+
+```json
+{
+    "version": 1,
+    "issuedAt": 1798531200000,
+    "expiresAt": 1798538700000,
+    "unit": "W",
+    "points": [
+        { "start": 1798534800000, "end": 1798535700000, "value": 1100 },
+        { "start": 1798535700000, "end": 1798536600000, "value": 1180 }
+    ]
+}
+```
+
+* **points:** Mean power per 15 minutes for all configured forecast days. All times are UTC in milliseconds. In the JSON charts `ts` is the end of the interval; here `start` and `end` are given.
+* **issuedAt:** Time at which the adapter fetched the forecast.
+* **expiresAt:** The forecast expires when two updates in a row are missing. With the update "once before Sunrise" this is after about two days.
+* **Sum:** Contains only the intervals for which every location has a value. If a location cannot be updated, the previous sum is kept until it expires. After a change of the locations in the settings the state is empty (`null`) until all locations were updated. The sum is not written if a location is named `summary`.
+
+Example for a script: expected energy for the next 3 hours.
+
+```js
+const { points = [], expiresAt = 0 } = JSON.parse(getState('open-meteo-weather.0.pv-forecast.summary.forecast.power').val) || {};
+const from = Date.now();
+const to = from + 3 * 3600000;
+if (expiresAt > from) {
+    const wh = points.reduce((sum, p) => sum + (p.value * Math.max(0, Math.min(p.end, to) - Math.max(p.start, from))) / 3600000, 0);
+    log(`Expected: ${Math.round(wh)} Wh`);
+}
+```
+
 ### Hourly Forecast (`hourly-forecast.hourX`)
 | Data Point | Unit | Description |
 |:---|:---|:---|
@@ -292,6 +330,9 @@ The adapter uses the **Faiman model** to estimate the module temperature. This m
 After a new adapter update, it is recommended to delete the entire directory tree and let it be recreated.
 
 ## Changelog
+### **WORK IN PROGRESS**
+* (typhosj) feat: The PV power forecast is now also available in the common forecast format of adapter-core: `pv-forecast.<location>.forecast.power` and `pv-forecast.summary.forecast.power` for the sum of all locations. All existing states stay unchanged. (#93)
+
 ### 3.4.2 (2026-12-30)
 * (H5N1v2) fix: Weather daily forecast `dayX.time` and `name_day` (and thus the HTML widget) now preserve the Open-Meteo calendar date independent of the server timezone (`2026-12-29` no longer shifts to the previous day on servers in negative UTC timezones).
 * (H5N1v2) fix: PV forecast now converts Open-Meteo local times using the timezone returned by the API (including `timezone=auto`). Daily day assignment, hourly/15-minute display times and Unix timestamps are correct regardless of the server timezone and across DST transitions.
