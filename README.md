@@ -294,6 +294,7 @@ After a new adapter update, it is recommended to delete the entire directory tre
 ## Changelog
 ### **WORK IN PROGRESS**
 * (HombachC) fix: The hourly snowfall line (`snowfall_height`) now keeps its unit (`m` or `ft`). Previously it was written a second time without a unit right after it had been created with one, which could remove the unit from the state.
+* (HombachC) testing: Run the unit tests in CI on all supported Node.js versions and operating systems
 
 ### 3.4.2 (2026-12-30)
 * (H5N1v2) fix: Weather daily forecast `dayX.time` and `name_day` (and thus the HTML widget) now preserve the Open-Meteo calendar date independent of the server timezone (`2026-12-29` no longer shifts to the previous day on servers in negative UTC timezones).
